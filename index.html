@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GE Delebil (staging)</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+  :root{ --accent:#34D399; }
+  *{ box-sizing:border-box; }
+  body{ margin:0; background:#060708; color:#F5F6F6; font-family:Inter,system-ui,sans-serif; }
+  #app{ max-width:440px; margin:0 auto; min-height:100vh; background:#0E0F10; display:flex; flex-direction:column; position:relative; }
+  .scroll{ flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; display:flex; flex-direction:column; }
+  .pad{ padding:0 16px; }
+  h1{ font-size:27px; font-weight:700; margin:0; }
+  .muted{ color:#8A9093; }
+  .sub{ font-size:14px; color:#8A9093; margin-top:5px; }
+  .eyebrow{ font-size:12px; color:#8A9093; font-weight:600; letter-spacing:1px; }
+  .chip{ font-size:11px; font-weight:600; padding:5px 10px; border-radius:999px; }
+  .pill{ font-size:12px; font-weight:600; padding:5px 11px; border-radius:999px; white-space:nowrap; }
+  .tag{ font-size:11px; color:#9BA1A3; background:#242729; padding:4px 9px; border-radius:7px; }
+  .card{ background:#1A1C1E; border-radius:18px; padding:13px 15px; display:block; text-decoration:none; color:inherit; cursor:pointer; margin-bottom:9px; }
+  .card.key{ background:#141618; border:1px solid #1E2123; cursor:default; }
+  .row{ display:flex; justify-content:space-between; align-items:flex-start; gap:8px; }
+  .sectlabel{ display:flex; align-items:center; gap:7px; padding:12px 4px 4px; }
+  .seclbl{ font-size:13px; font-weight:600; color:#8A9093; padding:14px 4px 7px; }
+  .daystrip{ display:flex; gap:7px; overflow-x:auto; padding:12px 16px 4px; scrollbar-width:none; }
+  .daystrip::-webkit-scrollbar{ display:none; }
+  .day{ flex:0 0 auto; min-width:50px; text-align:center; padding:8px 6px; border-radius:12px; background:#1A1C1E; color:#C9CDCE; border:none; font-family:inherit; cursor:pointer; }
+  .day.on{ background:var(--accent); color:#07140D; }
+  .day .w{ font-size:11px; }
+  .day .n{ font-size:17px; font-weight:600; margin-top:2px; }
+  .day .t{ font-size:9px; font-weight:700; letter-spacing:.4px; margin-top:2px; }
+  .nav{ display:flex; justify-content:space-around; align-items:center; padding:9px 12px calc(22px + env(safe-area-inset-bottom)); border-top:1px solid #1E2123; }
+  .nav button{ background:none; border:none; color:#6B7072; font-family:inherit; display:flex; flex-direction:column; align-items:center; gap:4px; cursor:pointer; padding:4px 8px; min-width:56px; }
+  .nav button.active{ color:var(--accent); }
+  .nav span{ font-size:11px; font-weight:500; }
+  .nav button.active span{ font-weight:600; }
+  .btn{ width:100%; border:none; border-radius:16px; padding:18px; font-size:17px; font-weight:700; font-family:inherit; cursor:pointer; }
+  .ghostlink{ background:none; border:none; color:#6B7072; font-family:inherit; font-size:13px; text-decoration:underline; cursor:pointer; }
+  .back{ background:none; border:none; color:#C9CDCE; font-family:inherit; font-size:15px; display:flex; align-items:center; gap:4px; cursor:pointer; padding:0; }
+  .hourgrid{ display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; }
+  .hour{ border-radius:11px; padding:11px 0; font-size:14px; font-weight:600; font-family:inherit; cursor:pointer; border:1px solid #2A2D2F; background:#1C1F21; color:#C9CDCE; }
+  .hour.taken{ background:#17191B; color:#4E5355; border-color:#17191B; cursor:not-allowed; }
+  .hour.sel{ background:var(--accent); color:#07140D; border-color:var(--accent); }
+  .toast{ position:fixed; left:50%; bottom:92px; transform:translateX(-50%) translateY(20px); background:#242729; color:#F5F6F6; font-size:13px; padding:12px 16px; border-radius:12px; box-shadow:0 8px 24px rgba(0,0,0,.4); opacity:0; pointer-events:none; transition:opacity .2s, transform .2s; max-width:360px; text-align:center; z-index:50; }
+  .toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+  .demobar{ background:rgba(245,158,11,.12); color:#F0B34A; font-size:12px; font-weight:600; text-align:center; padding:6px 10px; }
+  .empty{ background:#141618; border:1px dashed #2A2D2F; border-radius:14px; padding:14px; color:#8A9093; font-size:13px; text-align:center; margin-bottom:8px; }
+  input{ outline:none; }
+  input:focus{ border-color:var(--accent) !important; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="demobar" id="demobar">DEMO · knapper er attrapper</div>
+  <div class="scroll" id="screen"></div>
+  <div class="nav" id="nav"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ================= Bilparken =================
+const CARS = [
+  { id:'else',  nick:'Else',  model:'Model 3',          kind:'tesla', plate:'DT 49 799', features:['602 km rækkevidde'] },
+  { id:'carl',  nick:'Carl',  model:'Model 3',          kind:'tesla', plate:'DT 24 355', features:['Krog','Kæledyr'] },
+  { id:'asger', nick:'Asger', model:'Model Y',          kind:'tesla', plate:'DV 69 756', features:['Stort bagagerum'] },
+  { id:'sonja', nick:'Sonja', model:'Model Y',          kind:'tesla', plate:'DX 40 635', features:['Autostol','Krog','Kæledyr'] },
+  { id:'kay',   nick:'Kay',   model:'Model 3 Highland', kind:'tesla', plate:'DZ 20 520', features:['Autostol'] },
+  { id:'zap',   nick:'Zap',   model:'Renault Zoe',      kind:'key',   plate:'DC 37 980', features:['Kæledyr','Helårsdæk'] },
+  { id:'zorro', nick:'Zorro', model:'Renault Zoe',      kind:'key',   plate:'DC 37 971', features:['Autostol','Helårsdæk'] },
+  { id:'ida',   nick:'Ida',   model:'VW ID.4',          kind:'key',   plate:'EL 56 245', features:['Krog','Helårsdæk'] },
+  { id:'buzz',  nick:'Buzz',  model:'VW ID. Buzz',      kind:'key',   plate:'ER 69 267', features:['Autostol','Sommerdæk'] }
+];
+const COLORDER = ['else','carl','asger','sonja','kay','zap','zorro','ida','buzz']; // kolonne-rækkefølgen i hver dagsblok
+
+// ================= Hele arket (Nov26, Dec26, Jan27), hentet 30. nov 2026 =================
+// dag -> bil -> [fra-time, til-time (eksklusiv), navn som i arket]. PRICES: kr/time pr. bil i kolonne-rækkefølge
+const SNAP = {}; // staging: ingen navne i koden – alt hentes live fra arket
+const PRICES = {"2026-11-01":[25,25,25,25,25,22,22,25,25],"2026-11-02":[15,15,15,15,15,12,12,15,15],"2026-11-03":[15,15,15,15,15,12,12,15,15],"2026-11-04":[15,15,15,15,15,12,12,15,15],"2026-11-05":[15,15,15,15,15,12,12,15,15],"2026-11-06":[15,15,15,15,15,12,12,15,15],"2026-11-07":[25,25,25,25,25,22,22,25,25],"2026-11-08":[25,25,25,25,25,22,22,25,25],"2026-11-09":[15,15,15,15,15,12,12,15,15],"2026-11-10":[15,15,15,15,15,12,12,15,15],"2026-11-11":[15,15,15,15,15,12,12,15,15],"2026-11-12":[15,15,15,15,15,12,12,15,15],"2026-11-13":[15,15,15,15,15,12,12,15,15],"2026-11-14":[25,25,25,25,25,22,22,25,25],"2026-11-15":[25,25,25,25,25,22,22,25,25],"2026-11-16":[15,15,15,15,15,12,12,15,15],"2026-11-17":[15,15,15,15,15,12,12,15,15],"2026-11-18":[15,15,15,15,15,12,12,15,15],"2026-11-19":[15,15,15,15,15,12,12,15,15],"2026-11-20":[15,15,15,15,15,12,12,15,15],"2026-11-21":[25,25,25,25,25,22,22,25,25],"2026-11-22":[25,25,25,25,25,22,22,25,25],"2026-11-23":[15,15,15,15,15,12,12,15,15],"2026-11-24":[15,15,15,15,15,12,12,15,15],"2026-11-25":[15,15,15,15,15,12,12,15,15],"2026-11-26":[15,15,15,15,15,12,12,15,15],"2026-11-27":[15,15,15,15,15,12,12,15,15],"2026-11-28":[25,25,25,25,25,22,22,25,25],"2026-11-29":[25,25,25,25,25,22,22,25,25],"2026-11-30":[15,15,15,15,15,12,12,15,15],"2026-12-01":[15,15,15,15,15,12,12,15,15],"2026-12-02":[15,15,15,15,15,12,12,15,15],"2026-12-03":[15,15,15,15,15,12,12,15,15],"2026-12-04":[15,15,15,15,15,12,12,15,15],"2026-12-05":[25,25,25,25,25,22,22,25,25],"2026-12-06":[25,25,25,25,25,22,22,25,25],"2026-12-07":[15,15,15,15,15,12,12,15,15],"2026-12-08":[15,15,15,15,15,12,12,15,15],"2026-12-09":[15,15,15,15,15,12,12,15,15],"2026-12-10":[15,15,15,15,15,12,12,15,15],"2026-12-11":[15,15,15,15,15,12,12,15,15],"2026-12-12":[25,25,25,25,25,22,22,25,25],"2026-12-13":[25,25,25,25,25,22,22,25,25],"2026-12-14":[15,15,15,15,15,12,12,15,15],"2026-12-15":[15,15,15,15,15,12,12,15,15],"2026-12-16":[15,15,15,15,15,12,12,15,15],"2026-12-17":[15,15,15,15,15,12,12,15,15],"2026-12-18":[15,15,15,15,15,12,12,15,15],"2026-12-19":[25,25,25,25,25,22,22,25,25],"2026-12-20":[25,25,25,25,25,22,22,25,25],"2026-12-21":[25,25,25,25,25,22,22,25,25],"2026-12-22":[25,25,25,25,25,22,22,25,25],"2026-12-23":[25,25,25,25,25,22,22,25,25],"2026-12-24":[25,25,25,25,25,22,22,25,25],"2026-12-25":[25,25,25,25,25,22,22,25,25],"2026-12-26":[25,25,25,25,25,22,22,25,25],"2026-12-27":[25,25,25,25,25,22,22,25,25],"2026-12-28":[25,25,25,25,25,22,22,25,25],"2026-12-29":[25,25,25,25,25,22,22,25,25],"2026-12-30":[25,25,25,25,25,22,22,25,25],"2026-12-31":[25,25,25,25,25,22,22,25,25],"2027-01-01":[15,15,15,15,15,12,12,15,15],"2027-01-02":[25,25,25,25,25,22,22,25,25],"2027-01-03":[25,25,25,25,25,22,22,25,25],"2027-01-04":[15,15,15,15,15,12,12,15,15],"2027-01-05":[15,15,15,15,15,12,12,15,15],"2027-01-06":[15,15,15,15,15,12,12,15,15],"2027-01-07":[15,15,15,15,15,12,12,15,15],"2027-01-08":[15,15,15,15,15,12,12,15,15],"2027-01-09":[25,25,25,25,25,22,22,25,25],"2027-01-10":[25,25,25,25,25,22,22,25,25],"2027-01-11":[15,15,15,15,15,12,12,15,15],"2027-01-12":[15,15,15,15,15,12,12,15,15],"2027-01-13":[15,15,15,15,15,12,12,15,15],"2027-01-14":[15,15,15,15,15,12,12,15,15],"2027-01-15":[15,15,15,15,15,12,12,15,15],"2027-01-16":[25,25,25,25,25,22,22,25,25],"2027-01-17":[25,25,25,25,25,22,22,25,25],"2027-01-18":[15,15,15,15,15,12,12,15,15],"2027-01-19":[15,15,15,15,15,12,12,15,15],"2027-01-20":[15,15,15,15,15,12,12,15,15],"2027-01-21":[15,15,15,15,15,12,12,15,15],"2027-01-22":[15,15,15,15,15,12,12,15,15],"2027-01-23":[25,25,25,25,25,22,22,25,25],"2027-01-24":[25,25,25,25,25,22,22,25,25],"2027-01-25":[15,15,15,15,15,12,12,15,15],"2027-01-26":[15,15,15,15,15,12,12,15,15],"2027-01-27":[15,15,15,15,15,12,12,15,15],"2027-01-28":[15,15,15,15,15,12,12,15,15],"2027-01-29":[15,15,15,15,15,12,12,15,15],"2027-01-30":[25,25,25,25,25,22,22,25,25],"2027-01-31":[25,25,25,25,25,22,22,25,25]};
+let DATA = {};
+Object.keys(PRICES).forEach(k=>{ DATA[k]={}; COLORDER.forEach(id=>{ DATA[k][id]=((SNAP[k]||{})[id]||[]).map(a=>({f:a[0],t:a[1],who:a[2]})); }); });
+let SOURCE = 'loading';
+
+// ================= Live-hentning fra det offentlige ark =================
+const DEFAULT_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1Qpfvp8XiahEWL2R8g0u3knF6iesBVJrYfCjhd5pVwAw/edit?usp=drivesdk';
+let SHEET_URL = DEFAULT_SHEET_URL;
+try { const u=localStorage.getItem('delebil_sheet'); if(u) SHEET_URL=u; } catch(e){}
+function sheetId(url){ const m=String(url||'').match(/\/spreadsheets\/d\/([a-zA-Z0-9_-]{20,})/) || String(url||'').match(/^([a-zA-Z0-9_-]{30,})$/); return m ? m[1] : null; }
+function sheetBase(){ return 'https://docs.google.com/spreadsheets/d/'+sheetId(SHEET_URL)+'/gviz/tq?tqx=out:csv'; }
+const TABS = [ { name:'Nov26', y:2026, m:11, range:'A5:JK39' }, { name:'Dec26', y:2026, m:12, range:'A5:JT39' }, { name:'Jan27', y:2027, m:1, range:'A5:JT39' } ];
+function parseCSV(text){
+  const rows=[]; let row=[], f='', q=false;
+  for(let i=0;i<text.length;i++){
+    const ch=text[i];
+    if(q){ if(ch==='"'){ if(text[i+1]==='"'){ f+='"'; i++; } else q=false; } else f+=ch; }
+    else if(ch==='"') q=true;
+    else if(ch===','){ row.push(f); f=''; }
+    else if(ch==='\n'){ row.push(f); rows.push(row); row=[]; f=''; }
+    else if(ch!=='\r') f+=ch;
+  }
+  if(f!=='' || row.length){ row.push(f); rows.push(row); }
+  return rows;
+}
+function daysFromTab(rows, tab){
+  const hourRows=[];
+  let priceRow=null;
+  rows.forEach(r=>{ const m=((r[0])||'').match(/^\s*(\d{2})\s*-\s*(\d{2})/); if(m) hourRows[+m[1]]=r; if(((r[0])||'').trim()==='Pris') priceRow=r; });
+  if(hourRows.filter(Boolean).length<24) return {};
+  const out={}; const dim=new Date(tab.y, tab.m, 0).getDate();
+  for(let d=1; d<=dim; d++){
+    const start=1+(d-1)*9;
+    const k=tab.y+'-'+pad(tab.m)+'-'+pad(d);
+    if(priceRow) PRICES[k]=COLORDER.map((id,j)=>parseInt(priceRow[start+j],10)||null);
+    const day={};
+    COLORDER.forEach((id,j)=>{
+      const col=start+j, list=[]; let cur=null;
+      for(let h=0;h<24;h++){
+        const v=((hourRows[h]||[])[col]||'').trim();
+        if(v && cur && cur.who===v && cur.t===h) cur.t=h+1;
+        else if(v){ cur={f:h,t:h+1,who:v}; list.push(cur); }
+        else cur=null;
+      }
+      day[id]=list;
+    });
+    out[k]=day;
+  }
+  return out;
+}
+let LAST_UPDATE=null, LOADING=false;
+async function loadSheet(manual){
+  if(LOADING) return; LOADING=true; if(manual) render();
+  let got=0;
+  for(const tab of TABS){
+    try{
+      const r=await fetch(sheetBase()+'&sheet='+tab.name+'&range='+tab.range, { cache:'no-store' });
+      if(!r.ok) continue;
+      const days=daysFromTab(parseCSV(await r.text()), tab);
+      Object.keys(days).forEach(k=>{ DATA[k]=days[k]; got++; });
+    }catch(e){ /* blokeret eller offline: behold øjebliksbilledet */ }
+  }
+  LOADING=false;
+  if(got){ SOURCE='live'; LAST_UPDATE=new Date(); if(!DATA[state.day]) state.day=defaultDay(); }
+  if(!got && SOURCE==='loading') SOURCE='failed';
+  if(manual) toast(got ? 'Opdateret fra arket · '+got+' dage' : 'Kunne ikke hente arket');
+  render();
+}
+
+// ================= Dato-hjælpere =================
+const MONTHS=['januar','februar','marts','april','maj','juni','juli','august','september','oktober','november','december'];
+const WD=['søndag','mandag','tirsdag','onsdag','torsdag','fredag','lørdag'];
+const WDS=['Sø','Ma','Ti','On','To','Fr','Lø'];
+function pad(n){ return (n<10?'0':'')+n; }
+function keyOf(d){ return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
+function dateOf(k){ const p=k.split('-'); return new Date(+p[0], +p[1]-1, +p[2]); }
+function todayKey(){ return keyOf(new Date()); }
+function addDays(k,n){ const d=dateOf(k); d.setDate(d.getDate()+n); return keyOf(d); }
+function dayLabel(k){ const d=dateOf(k); return d.getDate()+'. '+MONTHS[d.getMonth()]; }
+function dayLong(k){ return WD[dateOf(k).getDay()]+' '+dayLabel(k); }
+function dayShort(k){ const d=dateOf(k); return WDS[d.getDay()]+' '+d.getDate()+'. '+MONTHS[d.getMonth()].slice(0,3); }
+function isWeekend(k){ const w=dateOf(k).getDay(); return w===0||w===6; }
+function keys(){ return Object.keys(DATA).sort(); }
+function defaultDay(){ const t=todayKey(); const ks=keys(); if(DATA[t]) return t; return ks.find(k=>k>=t) || ks[ks.length-1]; }
+function nowH(){ const n=new Date(); return n.getHours()+n.getMinutes()/60; }
+function dimPct(k){ const t=todayKey(); if(k===t) return (nowH()/24*100).toFixed(2); return k<t ? '100' : '0'; }
+
+// ================= Booking-hjælpere =================
+const STATUS = { ledig:{ t:'Ledig', c:'#34D399', bg:'rgba(52,211,153,.14)' }, 'i brug':{ t:'I brug', c:'#F59E0B', bg:'rgba(245,158,11,.14)' } };
+function esc(s){ return String(s).replace(/[&<>"]/g, ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch])); }
+function cleanName(who){ return String(who||'').replace(/\d+\.?/g,' ').replace(/\./g,' ').replace(/\s+/g,' ').trim(); }
+function isMine(who){ return cleanName(who).toLowerCase() === cleanName(state.user).toLowerCase(); }
+function bookings(c,k){ k=k||state.day; return (DATA[k]&&DATA[k][c.id])||[]; }
+function bookedCount(c,k){ return bookings(c,k).reduce((s,b)=>s+(b.t-b.f),0); }
+function toMid(c,k){
+  k=k||state.day; const last=bookings(c,k).find(b=>b.t===24); if(!last) return false;
+  const nk=addDays(k,1); if(!DATA[nk]) return true;
+  return bookings(c,nk).some(b=>b.f===0 && cleanName(b.who)===cleanName(last.who));
+}
+function rate(c,k){ const p=PRICES[k]&&PRICES[k][COLORDER.indexOf(c.id)]; if(p) return p; const we=isWeekend(k); return (c.id==='zap'||c.id==='zorro') ? (we?22:12) : (we?25:15); }
+function current(c){ if(state.day!==todayKey()) return null; const h=nowH(); return bookings(c).find(b=>b.f<=h && h<b.t)||null; }
+function statusOf(c){ return current(c) ? 'i brug' : 'ledig'; }
+function statusLine(c){
+  const list=bookings(c);
+  if(state.day!==todayKey()) return list.length ? list.map(b=>pad(b.f)+'–'+pad(b.t)).join(', ') : 'Fri hele dagen';
+  const cur=current(c);
+  if(cur) return 'I brug · '+esc(cleanName(cur.who))+' til '+pad(cur.t)+':00';
+  const next=list.find(b=>b.f>nowH());
+  return next ? 'Ledig · booket '+pad(next.f)+'–'+pad(next.t) : 'Ledig resten af dagen';
+}
+
+let state = { view:'home', carId:'else', sel:[], lock:'locked', user:'Jacob F', day:null };
+try { const u=localStorage.getItem('delebil_user'); if(u) state.user=u; } catch(e){}
+state.day = defaultDay();
+
+function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(window.__tt); window.__tt=setTimeout(()=>t.classList.remove('show'), 2400); }
+function car(id){ return CARS.find(c=>c.id===id); }
+function featTags(c){ return (c.features||[]).map(f=>'<span class="tag">'+f+'</span>').join(''); }
+const ICON = {
+  car:'<path d="M5 11l1.5-4.5A2 2 0 018.4 5h7.2a2 2 0 011.9 1.5L19 11M5 11h14v6H5v-6zm2 3h2m8 0h2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>',
+  cal:'<path d="M7 3v3m10-3v3M4 8h16M5 6h14a1 1 0 011 1v12a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>',
+  book:'<path d="M7 4h10a1 1 0 011 1v15l-6-3.5L6 20V5a1 1 0 011-1z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>',
+  lock:'<path d="M8 11V8a4 4 0 118 0v3m-9 0h10a1 1 0 011 1v7a1 1 0 01-1 1H7a1 1 0 01-1-1v-7a1 1 0 011-1z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>',
+  back:'<path d="M15 18l-6-6 6-6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
+  clock:'<path d="M12 7v5l3 2M12 21a9 9 0 110-18 9 9 0 010 18z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>',
+  user:'<path d="M12 12a4 4 0 100-8 4 4 0 000 8zm-7 8a7 7 0 0114 0" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>'
+};
+function svg(name,size){ size=size||22; return '<svg width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" aria-hidden="true">'+ICON[name]+'</svg>'; }
+
+// ================= Bjælker =================
+function blocksHTML(list, height, radius){
+  return list.map(b=>{
+    const l=(b.f/24*100).toFixed(2), w=((b.t-b.f)/24*100).toFixed(2);
+    return '<div title="'+esc(cleanName(b.who))+' '+pad(b.f)+'–'+pad(b.t)+'" style="position:absolute;top:0;height:'+height+'px;left:'+l+'%;width:'+w+'%;background:var(--accent);border-radius:'+radius+'px;box-shadow:inset -1px 0 0 rgba(14,15,16,.5)'+(isMine(b.who)?';outline:2px solid #F5F6F6;outline-offset:-2px':'')+'"></div>';
+  }).join('');
+}
+function dayBar(c){
+  return '<div style="position:relative;height:10px;margin-top:11px;background:#2A2D2F;border-radius:3px;overflow:hidden">'+blocksHTML(bookings(c),10,3)
+    + '<div style="position:absolute;top:0;left:0;height:10px;width:'+dimPct(state.day)+'%;background:rgba(14,15,16,.62)"></div></div>';
+}
+function dayBarBig(c){
+  const p=dimPct(state.day), today=state.day===todayKey();
+  return '<div><div style="position:relative;height:38px;background:#242729;border-radius:8px;overflow:hidden">'+blocksHTML(bookings(c),38,0)
+    + '<div style="position:absolute;top:0;left:0;height:38px;width:'+p+'%;background:rgba(10,11,12,.6)"></div>'
+    + (today?'<div style="position:absolute;top:0;height:38px;width:2px;background:#F5F6F6;left:'+p+'%"></div>':'')+'</div>'
+    + '<div style="display:flex;justify-content:space-between;margin-top:7px">'+['00','06','12','18','24'].map(x=>'<span class="muted" style="font-size:11px">'+x+'</span>').join('')+'</div>'
+    + (today?'<div class="muted" style="font-size:11px;margin-top:4px">Dæmpet = tiden der er gået i dag</div>':'')+'</div>';
+}
+function bookLine(c){
+  const h=bookedCount(c), plus=toMid(c)?' +':'';
+  return '<div style="display:flex;align-items:center;gap:7px;margin-top:11px;color:#C9CDCE;font-size:13px">'+svg('clock',16)+'<span>'+(h===0?'Fri':'Booket '+h+' t'+plus)+'</span></div>';
+}
+function dayStrip(){
+  const t=todayKey(); const ks=keys().filter(k=>k>=t);
+  if(ks.indexOf(state.day)<0 && DATA[state.day]) ks.unshift(state.day);
+  return '<div class="daystrip">'+ks.map(k=>{ const d=dateOf(k);
+    return '<button class="day'+(k===state.day?' on':'')+'" data-day="'+k+'"><div class="w">'+WDS[d.getDay()]+'</div><div class="n">'+d.getDate()+'</div><div class="t">'+(k===t?'I DAG':MONTHS[d.getMonth()].slice(0,3).toUpperCase())+'</div></button>';
+  }).join('')+'</div>';
+}
+
+// ================= Skærme =================
+function cardHead(c){
+  const today=state.day===todayKey(); const s=STATUS[statusOf(c)];
+  const pillR = today ? '<div class="pill" style="color:'+s.c+';background:'+s.bg+'">'+s.t+'</div>' : '';
+  return '<div class="row"><div><div style="font-size:16px;font-weight:600">'+c.nick+'</div><div class="muted" style="font-size:13px;margin-top:2px">'+c.model+'</div></div>'
+    + '<div style="display:flex;gap:6px;align-items:center">'+pillR+(c.kind==='key'?'<div class="pill" style="color:#9BA1A3;background:#242729;display:flex;align-items:center;gap:4px">'+svg('lock',12)+'Nøgle</div>':'')+'</div></div>';
+}
+function cardBody(c){
+  return bookLine(c)+dayBar(c)+'<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:10px"><span class="muted" style="font-size:12px;margin-right:2px">'+statusLine(c)+'</span>'+featTags(c)+'</div>';
+}
+function renderHome(){
+  const teslas=CARS.filter(c=>c.kind==='tesla'), others=CARS.filter(c=>c.kind==='key');
+  const today=state.day===todayKey();
+  const first=(cleanName(state.user).split(' ')[0]||'').toUpperCase();
+  const sum = today ? CARS.filter(c=>statusOf(c)==='ledig').length+' ledige nu' : CARS.reduce((s,c)=>s+bookedCount(c),0)+' timer booket';
+  return '<div class="pad" style="padding-top:30px"><div class="eyebrow">GOD AFTEN'+(first?', '+esc(first):'')+'</div>'
+    + '<h1 style="margin-top:5px">Delebiler</h1><div class="sub">'+(today?'I dag':dayLong(state.day).replace(/^./,ch=>ch.toUpperCase()))+' · '+sum+'</div></div>'
+    + dayStrip()
+    + '<div class="pad" style="padding-bottom:16px">'
+    + '<div class="sectlabel"><span style="font-size:12px;font-weight:700;color:#C9CDCE">TESLA</span><span style="font-size:11px;color:#34D399">lås op i app</span></div>'
+    + teslas.map(c=>'<a class="card" data-go="detail" data-id="'+c.id+'">'+cardHead(c)+cardBody(c)+'</a>').join('')
+    + '<div class="sectlabel"><span style="font-size:12px;font-weight:700;color:#C9CDCE">ØVRIGE</span><span style="font-size:11px;color:#8A9093">book + nøgle · VW-API senere</span></div>'
+    + others.map(c=>'<a class="card key" data-go="detail" data-id="'+c.id+'" style="cursor:pointer">'+cardHead(c)+cardBody(c)+'</a>').join('')
+    + '</div>';
+}
+
+function renderDetail(){
+  const c=car(state.carId), bh=bookedCount(c), bplus=toMid(c)?' +':'';
+  const ini=cleanName(state.user).split(' ').map(w=>w[0]||'').join('').slice(0,2).toUpperCase()||'?';
+  let primaryLabel, primaryBg, primaryColor, helper, chip;
+  if(state.lock==='locked'){ primaryLabel='Lås op'; primaryBg='var(--accent)'; primaryColor='#07140D'; helper='Bilen vækkes og låses op via appen.'; chip=['Låst','#9BA1A3','rgba(155,161,163,.14)']; }
+  else if(state.lock==='unlocked'){ primaryLabel='Start kørsel'; primaryBg='var(--accent)'; primaryColor='#07140D'; helper='Du har ~2 min til at sætte dig ind og køre.'; chip=['Ulåst','#34D399','rgba(52,211,153,.14)']; }
+  else { primaryLabel='Afslut tur'; primaryBg='#2A2D2F'; primaryColor='#F5F6F6'; helper='God tur! Parkér og afslut, når du er færdig.'; chip=['Kører','#38BDF8','rgba(56,189,248,.14)']; }
+  const list = bookings(c).length
+    ? bookings(c).map(b=>'<div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #1A1C1E;font-size:14px"><span style="color:#C9CDCE">'+pad(b.f)+':00–'+pad(b.t)+':00</span><span style="font-weight:'+(isMine(b.who)?'700':'500')+';color:'+(isMine(b.who)?'#34D399':'#C9CDCE')+'">'+esc(cleanName(b.who))+(isMine(b.who)?' (dig)':'')+'</span></div>').join('')
+    : '<div class="muted" style="font-size:14px;padding:10px 0">Ingen bookinger</div>';
+  const action = c.kind==='tesla'
+    ? '<button class="btn" data-act="unlock" style="background:'+primaryBg+';color:'+primaryColor+'">'+primaryLabel+'</button><div class="muted" style="font-size:13px;text-align:center;margin-top:12px">'+helper+'</div><div style="text-align:center;margin-top:14px"><button class="ghostlink" data-act="demo">Brug nøglekort i stedet</button></div>'
+    : '<div class="empty" style="margin:0">'+svg('lock',16)+' Ingen fjernadgang — nøglen ligger i boksen</div>';
+  return '<div class="pad" style="padding-top:30px;display:flex;justify-content:space-between;align-items:center">'
+    + '<button class="back" data-go="home">'+svg('back',18)+' Oversigt</button>'
+    + (c.kind==='tesla'?'<div class="chip" style="color:'+chip[1]+';background:'+chip[2]+'">'+chip[0]+'</div>':'')+'</div>'
+    + '<div class="pad" style="padding-top:12px"><div style="font-size:26px;font-weight:700">'+c.nick+'</div><div class="muted" style="font-size:15px;margin-top:2px">'+c.model+' · '+c.plate+'</div></div>'
+    + dayStrip()
+    + '<div class="pad" style="padding-top:12px"><div style="display:flex;align-items:baseline;gap:8px;margin-bottom:11px"><span style="font-size:30px;font-weight:700">'+bh+' t'+bplus+'</span><span class="muted" style="font-size:13px">'+(bplus?'booket · fortsætter dagen efter':'booket '+dayLong(state.day))+'</span></div>'+dayBarBig(c)+'</div>'
+    + '<div class="pad" style="padding-top:14px"><div class="muted" style="font-size:12px;font-weight:600;letter-spacing:.3px">BOOKINGER · '+esc(dayLong(state.day).toUpperCase())+'</div>'+list
+    + '<div style="display:flex;gap:7px;flex-wrap:wrap;padding-top:14px">'+featTags(c)+'</div></div>'
+    + '<div style="flex:1"></div>'
+    + '<div class="pad" style="padding-bottom:26px;padding-top:18px">'
+    + '<div style="display:flex;align-items:center;justify-content:center;gap:9px;margin-bottom:14px"><div style="width:28px;height:28px;border-radius:999px;background:#242729;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#C9CDCE">'+esc(ini)+'</div><span style="font-size:15px;font-weight:600">'+esc(state.user)+'</span></div>'
+    + action+'</div>';
+}
+
+function renderBook(){
+  const c=car(state.carId); const taken=[];
+  bookings(c).forEach(b=>{ for(let h=b.f;h<b.t;h++) taken.push(h); });
+  let grid='';
+  for(let h=0;h<24;h++){
+    if(taken.indexOf(h)>=0) grid+='<button class="hour taken" disabled>'+pad(h)+'</button>';
+    else grid+='<button class="hour'+(state.sel.indexOf(h)>=0?' sel':'')+'" data-hour="'+h+'">'+pad(h)+'</button>';
+  }
+  let confirm='Vælg en eller flere timer', cbg='#2A2D2F', cco='#6B7072', dis='disabled';
+  if(state.sel.length){ const mn=Math.min(...state.sel), mx=Math.max(...state.sel)+1;
+    confirm='Book '+state.sel.length+(state.sel.length>1?' timer':' time')+' · '+(state.sel.length*rate(c,state.day))+' kr'; cbg='var(--accent)'; cco='#07140D'; dis=''; }
+  const carPills=CARS.map(x=>'<button class="pill" data-car="'+x.id+'" style="border:none;font-family:inherit;cursor:pointer;'+(x.id===c.id?'color:#07140D;background:var(--accent)':'color:#C9CDCE;background:#1A1C1E')+'">'+x.nick+'</button>').join('');
+  return '<div class="pad" style="padding-top:30px;display:flex;align-items:center;gap:8px"><button class="back" data-go="home">'+svg('back',20)+'</button><div style="font-size:20px;font-weight:700">Book en bil</div></div>'
+    + '<div class="daystrip" style="padding-top:12px">'+carPills+'</div>'
+    + dayStrip()
+    + '<div class="muted pad" style="font-size:13px;padding-top:12px;padding-bottom:8px">'+c.nick+' · '+dayLong(state.day)+' · '+rate(c,state.day)+' kr/time'+(isWeekend(state.day)?' (weekend)':'')+'</div>'
+    + '<div class="pad hourgrid">'+grid+'</div>'
+    + '<div class="pad" style="display:flex;gap:16px;padding-top:12px">'
+    + '<div style="display:flex;align-items:center;gap:6px"><span style="width:10px;height:10px;border-radius:3px;background:#1C1F21;border:1px solid #2A2D2F"></span><span style="font-size:11px" class="muted">Ledig</span></div>'
+    + '<div style="display:flex;align-items:center;gap:6px"><span style="width:10px;height:10px;border-radius:3px;background:#17191B"></span><span style="font-size:11px" class="muted">Optaget (fra arket)</span></div>'
+    + '<div style="display:flex;align-items:center;gap:6px"><span style="width:10px;height:10px;border-radius:3px;background:var(--accent)"></span><span style="font-size:11px" class="muted">Valgt</span></div></div>'
+    + '<div style="flex:1"></div>'
+    + '<div class="pad" style="padding-top:14px;padding-bottom:26px"><button class="btn" '+dis+' data-act="bookconfirm" style="background:'+cbg+';color:'+cco+'">'+confirm+'</button></div>';
+}
+
+function renderMine(){
+  const tk=todayKey(); const dow=(dateOf(tk).getDay()+6)%7;
+  const weekEnd=addDays(tk,6-dow), nextStart=addDays(weekEnd,1), nextEnd=addDays(weekEnd,7);
+  const all=[];
+  keys().forEach(k=>CARS.forEach(c=>bookings(c,k).forEach(b=>{ if(isMine(b.who)) all.push({k:k,c:c,b:b}); })));
+  const cardB = m => { const hrs=m.b.t-m.b.f; return '<div style="background:#1A1C1E;border-radius:16px;padding:13px 15px;margin-bottom:8px">'
+    + '<div class="row"><div><div style="font-size:15px;font-weight:600">'+m.c.nick+' <span class="muted" style="font-weight:400;font-size:13px">· '+m.c.model+'</span></div>'
+    + '<div class="muted" style="font-size:13px;margin-top:3px">'+dayShort(m.k)+' · '+pad(m.b.f)+':00–'+pad(m.b.t)+':00</div></div>'
+    + '<div class="pill" style="color:#9BA1A3;background:#242729">'+hrs+' t · '+(hrs*rate(m.c,m.k))+' kr</div></div>'
+    + '<div style="position:relative;height:6px;margin-top:10px;background:#2A2D2F;border-radius:3px;overflow:hidden"><div style="position:absolute;top:0;height:6px;left:'+(m.b.f/24*100).toFixed(2)+'%;width:'+(hrs/24*100).toFixed(2)+'%;background:var(--accent)"></div><div style="position:absolute;top:0;left:0;height:6px;width:'+dimPct(m.k)+'%;background:rgba(26,28,30,.6)"></div></div></div>'; };
+  const sec = (title, items, emptyTxt) => '<div class="seclbl">'+title+'</div>'+(items.length?items.map(cardB).join(''):'<div class="empty">'+emptyTxt+'</div>');
+  const today=all.filter(m=>m.k===tk), rest=all.filter(m=>m.k>tk && m.k<=weekEnd), next=all.filter(m=>m.k>=nextStart && m.k<=nextEnd), later=all.filter(m=>m.k>nextEnd);
+  const sumH = a => a.reduce((s,m)=>s+(m.b.t-m.b.f),0);
+  const sumKr = a => a.reduce((s,m)=>s+(m.b.t-m.b.f)*rate(m.c,m.k),0);
+  const lastK=keys()[keys().length-1];
+  const months={}; all.forEach(m=>{ const mo=m.k.slice(0,7); (months[mo]=months[mo]||[]).push(m); });
+  const monthCards=Object.keys(months).sort().filter(mo=>mo>=tk.slice(0,7)).map(mo=>{ const a=months[mo]; const d0=dateOf(mo+'-01');
+    return '<div style="flex:1;min-width:140px;background:#141618;border:1px solid #1E2123;border-radius:14px;padding:12px 14px"><div class="muted" style="font-size:12px;font-weight:600">'+MONTHS[d0.getMonth()].replace(/^./,ch=>ch.toUpperCase())+'</div><div style="font-size:20px;font-weight:700;margin-top:4px">'+sumKr(a).toLocaleString('da-DK')+' kr</div><div class="muted" style="font-size:12px;margin-top:2px">'+sumH(a)+' timer · '+a.length+(a.length===1?' booking':' bookinger')+'</div></div>'; }).join('');
+  const past=all.filter(m=>m.k<tk && m.k.slice(0,7)===tk.slice(0,7));
+  const pastHTML = past.length ? '<details style="margin-top:6px"><summary class="seclbl" style="cursor:pointer;list-style:none">Tidligere i '+MONTHS[dateOf(tk).getMonth()]+' · '+past.length+(past.length===1?' booking':' bookinger')+' ▾</summary>'+past.slice().reverse().map(cardB).join('')+'</details>' : '';
+  return '<div class="pad" style="padding-top:30px"><div style="display:flex;align-items:center;justify-content:space-between"><h1>Mine bookinger</h1><div class="chip" style="color:#9BA1A3;background:#242729">Kun visning</div></div><div class="sub">'+esc(state.user)+'</div></div>'
+    + '<div class="pad" style="padding-bottom:16px">'
+    + (monthCards ? '<div style="display:flex;gap:8px;flex-wrap:wrap;padding-top:14px">'+monthCards+'</div>' : '')
+    + sec('I dag · '+dayLong(tk), today, 'Ingen booking i dag')
+    + (dow<6 ? sec('Resten af denne uge', rest, 'Ingen bookinger resten af ugen') : '')
+    + sec('Næste uge · '+dayLabel(nextStart)+' – '+dayLabel(nextEnd)+(next.length?' · '+sumH(next)+' t':''), next, 'Ingen bookinger næste uge')
+    + (later.length ? sec('Senere', later, '') : '')
+    + pastHTML
+    + '<div style="font-size:12px;color:#6B7072;text-align:center;padding:14px 10px 0">Fra arket t.o.m. '+dayLabel(lastK)+' · følger &quot;'+esc(state.user)+'&quot;</div></div>';
+}
+
+function renderProfil(){
+  const names={}; keys().forEach(k=>CARS.forEach(c=>bookings(c,k).forEach(b=>{ names[cleanName(b.who)]=1; })));
+  const list=Object.keys(names).sort().map(n=>'<button class="pill" data-name="'+esc(n)+'" style="border:none;font-family:inherit;cursor:pointer;color:#C9CDCE;background:#242729">'+esc(n)+'</button>').join(' ');
+  return '<div class="pad" style="padding-top:30px"><h1>Profil</h1><div class="sub">Dit navn bruges til at finde dine bookinger i arket.</div></div>'
+    + '<div class="pad" style="padding-top:16px">'
+    + '<label for="username" style="font-size:13px;color:#8A9093;display:block;margin-bottom:8px">Navn i arket (fx Jacob F)</label>'
+    + '<input id="username" value="'+esc(state.user)+'" autocomplete="off" style="width:100%;background:#1A1C1E;border:1px solid #2A2D2F;border-radius:14px;padding:15px;color:#F5F6F6;font-size:16px;font-family:inherit" />'
+    + '<button class="btn" data-act="saveuser" style="background:var(--accent);color:#07140D;margin-top:14px">Gem</button>'
+    + '<div class="muted" style="font-size:13px;margin-top:16px">Skriv navnet uden nummer, som det står i arket.</div>'
+    + '<div style="background:#141618;border:1px solid #1E2123;border-radius:14px;padding:14px;margin-top:20px">'
+    + '<div style="font-size:13px;font-weight:600">Data fra arket</div>'
+    + '<div class="muted" style="font-size:13px;margin-top:6px">'+(SOURCE==='live'&&LAST_UPDATE ? 'Senest hentet kl. '+pad(LAST_UPDATE.getHours())+':'+pad(LAST_UPDATE.getMinutes())+' · '+keys().length+' dage' : (LOADING?'Henter …':'Ikke hentet endnu'))+'</div>'
+    + '<button class="btn" data-act="refresh" '+(LOADING?'disabled ':'')+'style="background:#242729;color:#F5F6F6;margin-top:12px;font-size:16px;padding:15px">'+(LOADING?'Henter …':'↻ Opdater fra arket')+'</button></div>'
+    + '<div style="background:#141618;border:1px solid #1E2123;border-radius:14px;padding:14px;margin-top:20px"><div style="font-size:13px;font-weight:600;margin-bottom:10px">Navne i arket</div><div style="display:flex;gap:6px;flex-wrap:wrap">'+list+'</div></div>'
+    + '<div style="background:#141618;border:1px solid #1E2123;border-radius:14px;padding:14px;margin-top:20px">'
+    + '<label for="sheeturl" style="font-size:13px;font-weight:600;display:block;margin-bottom:8px">Ark-URL</label>'
+    + '<input id="sheeturl" value="'+esc(SHEET_URL)+'" autocomplete="off" spellcheck="false" style="width:100%;background:#1A1C1E;border:1px solid #2A2D2F;border-radius:12px;padding:12px;color:#F5F6F6;font-size:13px;font-family:inherit" />'
+    + '<div class="muted" style="font-size:12px;margin-top:8px">Linket til det offentlige Google-ark. Indsæt et andet link for at skifte ark.</div>'
+    + '<div style="display:flex;gap:8px;margin-top:12px"><button class="btn" data-act="saveurl" style="background:#242729;color:#F5F6F6;font-size:15px;padding:13px">Gem og hent</button>'
+    + (SHEET_URL!==DEFAULT_SHEET_URL ? '<button class="btn" data-act="reseturl" style="background:none;color:#8A9093;font-size:14px;padding:13px;border:1px solid #2A2D2F">Nulstil</button>' : '')+'</div></div>'
+    + '</div>';
+}
+
+function renderNav(){
+  const items=[['home','car','Biler'],['book','cal','Book'],['mine','book','Mine'],['profil','user','Profil']];
+  const active = state.view==='detail' ? 'home' : state.view;
+  return items.map(it=>'<button data-go="'+it[0]+'" class="'+(active===it[0]?'active':'')+'">'+svg(it[1],22)+'<span>'+it[2]+'</span></button>').join('');
+}
+
+function render(){
+  const s=document.getElementById('screen');
+  const keepX=[...document.querySelectorAll('.daystrip')].map(el=>el.scrollLeft);
+  if(state.view==='home') s.innerHTML=renderHome();
+  else if(state.view==='detail') s.innerHTML=renderDetail();
+  else if(state.view==='book') s.innerHTML=renderBook();
+  else if(state.view==='mine') s.innerHTML=renderMine();
+  else s.innerHTML=renderProfil();
+  document.querySelectorAll('.daystrip').forEach((el,i)=>{ if(keepX[i]!=null) el.scrollLeft=keepX[i]; });
+  document.getElementById('nav').innerHTML=renderNav();
+  document.getElementById('demobar').textContent='STAGING · knapper er attrapper · '+(SOURCE==='live'?'data live fra arket':(SOURCE==='loading'||LOADING?'henter data fra arket …':'kunne ikke hente arket – prøv Opdater på Profil'));
+}
+
+document.addEventListener('click', (e)=>{
+  const go=e.target.closest('[data-go]');
+  if(go){ const v=go.getAttribute('data-go'), id=go.getAttribute('data-id'); if(id) state.carId=id;
+    if(v==='detail') state.lock='locked'; if(v==='book') state.sel=[];
+    state.view=v; render(); document.getElementById('screen').scrollTop=0; return; }
+  const dy=e.target.closest('[data-day]'); if(dy){ state.day=dy.getAttribute('data-day'); state.sel=[]; render(); return; }
+  const cp=e.target.closest('[data-car]'); if(cp){ state.carId=cp.getAttribute('data-car'); state.sel=[]; render(); return; }
+  const nm=e.target.closest('[data-name]'); if(nm){ const el=document.getElementById('username'); if(el) el.value=nm.getAttribute('data-name'); return; }
+  const hour=e.target.closest('[data-hour]'); if(hour){ const h=+hour.getAttribute('data-hour'), i=state.sel.indexOf(h); if(i>=0) state.sel.splice(i,1); else state.sel.push(h); render(); return; }
+  const act=e.target.closest('[data-act]');
+  if(act){ const a=act.getAttribute('data-act');
+    if(a==='unlock'){
+      if(state.lock==='locked'){ state.lock='unlocked'; toast('Demo — ingen rigtig oplåsning endnu (v2: Tesla Fleet API)'); }
+      else if(state.lock==='unlocked'){ state.lock='driving'; toast('Demo — kørsel ikke aktiveret'); }
+      else { state.lock='locked'; toast('Demo — tur afsluttet'); }
+      render();
+    }
+    else if(a==='bookconfirm') toast('Demo — booking gemmes ikke i arket endnu');
+    else if(a==='saveuser'){ const el=document.getElementById('username'), v=((el&&el.value)||'').trim();
+      if(v){ state.user=v; try{ localStorage.setItem('delebil_user', v); }catch(err){} toast('Navn gemt: '+v); state.view='mine'; render(); } }
+    else if(a==='refresh') loadSheet(true);
+    else if(a==='saveurl' || a==='reseturl'){ const el=document.getElementById('sheeturl'); const v=a==='reseturl' ? DEFAULT_SHEET_URL : ((el&&el.value)||'').trim();
+      if(!sheetId(v)){ toast('Det ligner ikke et Google Sheets-link'); return; }
+      SHEET_URL=v; try{ if(v===DEFAULT_SHEET_URL) localStorage.removeItem('delebil_sheet'); else localStorage.setItem('delebil_sheet', v); }catch(err){}
+      loadSheet(true); }
+    else toast('Demo — ikke aktiv i prototypen');
+  }
+});
+document.addEventListener('keydown', (e)=>{ if(e.key==='Enter' && e.target && e.target.id==='sheeturl'){ const b=document.querySelector('[data-act="saveurl"]'); if(b) b.click(); return; } if(e.key==='Enter' && e.target && e.target.id==='username'){ const b=document.querySelector('[data-act="saveuser"]'); if(b) b.click(); } });
+
+let lastToday=todayKey();
+setInterval(()=>{ const t=todayKey(); if(t!==lastToday){ if(state.day===lastToday) state.day=DATA[t]?t:state.day; lastToday=t; } render(); }, 60000);
+render();
+loadSheet();
+</script>
+</body>
+</html>
