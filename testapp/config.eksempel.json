@@ -1,0 +1,9 @@
+{
+  "client_id": "INDSÆT-CLIENT-ID-FRA-TESLA",
+  "client_secret": "INDSÆT-CLIENT-SECRET-FRA-TESLA",
+  "domain": "ge-delebil.dk",
+  "redirect_uri": "https://ge-delebil.dk/auth/callback",
+  "audience": "https://fleet-api.prd.eu.vn.cloud.tesla.com",
+  "private_key": "C:\\GEdelebil\\hemmeligt\\private-key.pem",
+  "tesla_control": ""
+}

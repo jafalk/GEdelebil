@@ -1,0 +1,41 @@
+# GE Delebil – testprogram (Windows)
+
+Et lille vindue med knapper til at koble foreningens Teslaer på og teste **lås op / lås** fra din PC.
+Programmet taler kun med Tesla. Hemmeligheder ligger i `C:\GEdelebil\hemmeligt` og aldrig i koden.
+
+> Første version – ikke afprøvet mod en rigtig bil endnu. Skriv fejlbeskeden fra loggen, hvis noget driller (men aldrig nøgler, secret eller tokens).
+
+## Engangsopsætning på PC'en
+
+1. **Mappe:** opret `C:\GEdelebil\hemmeligt`. Den må **ikke** ligge i OneDrive.
+2. **Konfiguration:** kopiér `config.eksempel.json` til `C:\GEdelebil\hemmeligt\config.json` og udfyld `client_id` og `client_secret` fra Tesla developer.
+3. **Teslas kommandoværktøj** (bruges til lås op/lås, fordi kommandoer skal signeres). Åbn PowerShell:
+   ```
+   winget install GoLang.Go
+   ```
+   Luk og åbn PowerShell igen, og kør:
+   ```
+   go install github.com/teslamotors/vehicle-command/cmd/tesla-control@latest
+   ```
+   Så ligger `tesla-control.exe` i `%USERPROFILE%\go\bin`, hvor programmet selv finder den.
+4. **Start programmet:** dobbeltklik `Start-GE-Test.cmd`.
+
+## Trinene i vinduet
+
+| Trin | Hvem | Hvad |
+|---|---|---|
+| **0. Lav nøglepar** | dig, én gang | Laver den private nøgle i `hemmeligt` og den offentlige i `C:\GEdelebil\til-webhotel`. Tag backup af den private i din adgangskode-manager. Laver aldrig en ny, hvis der findes en. |
+| *Upload* | dig, én gang | Upload mappen `.well-known` (fra `til-webhotel`) og mappen `auth` (callback-siden fra repoets `web`) til roden af ge-delebil.dk. |
+| **1. Tjek og registrér** | dig, én gang | Tjekker at nøglen kan hentes på https, og registrerer domænet hos Tesla. |
+| **2. Loginlink** | ejeren | Åbn her på PC'en (ejeren taster selv) – eller kopiér og send til ejerens telefon. |
+| **3. Hent tokens** | dig | Indsæt koden fra callback-siden med det samme. |
+| **4. Hent liste** | dig | Viser biler, VIN og om nøglen er parret. Sammenlign VIN med Motorregistret. |
+| *Parring* | ejeren i bilen | Åbn parringslinket på telefonen i bilen, godkend og læg nøglekortet på konsollen. Tryk så **Hent liste** igen. |
+| **5. Test** | dig | Væk → Batteri → Lås op → Lås. |
+
+**Forny tokens:** tryk på knappen en gang om ugen, indtil serveren kører. Programmet fornyer også selv, når adgangen er udløbet.
+
+## Sikkerhed
+- Del aldrig mappen `C:\GEdelebil\hemmeligt`, og send aldrig dens indhold i chat, mail eller GitHub.
+- Slå diskkryptering til (BitLocker / Enhedskryptering).
+- Nødbremse: foreningens Tesla-konto kan fjerne tredjepartsadgangen, og nøglen kan slettes i hver bil under **Betjening → Låse**.
