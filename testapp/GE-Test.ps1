@@ -131,7 +131,7 @@ $b1.Add_Click({
 })
 
 # ---------- Trin 2: login ----------
-Add-Label '2. Ejeren godkender (åbner Teslas loginside)' 12 108 520 | Out-Null
+Add-Label '2. Send loginlinket til ejeren – ejeren logger ind på sin egen telefon' 12 108 520 | Out-Null
 $b2 = Add-Button 'Åbn loginlink her' 12 130 160
 $b2b = Add-Button 'Kopiér link til ejer' 180 130 160
 function Get-LoginUrl {
@@ -141,7 +141,7 @@ function Get-LoginUrl {
     '&scope=' + [uri]::EscapeDataString($Scopes) + '&state=' + $script:State + '&locale=da-DK&prompt_missing_scopes=true'
 }
 $b2.Add_Click({ Start-Process (Get-LoginUrl); Log 'Loginside åbnet. Lad ejeren logge ind selv – kig væk.' })
-$b2b.Add_Click({ [System.Windows.Forms.Clipboard]::SetText((Get-LoginUrl)); Log 'Loginlink kopieret – send det til ejeren (sms/mail).' })
+$b2b.Add_Click({ [System.Windows.Forms.Clipboard]::SetText((Get-LoginUrl)); Log 'Loginlink kopieret – send det til ejeren på sms. Ejeren sender koden tilbage.' })
 
 # ---------- Trin 3: kode -> tokens ----------
 Add-Label '3. Indsæt koden fra callback-siden (eller hele adressen)' 12 170 520 | Out-Null

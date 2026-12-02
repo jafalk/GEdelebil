@@ -27,7 +27,7 @@ Programmet taler kun med Tesla. Hemmeligheder ligger i `C:\GEdelebil\hemmeligt` 
 | **0. Lav nøglepar** | dig, én gang | Laver den private nøgle i `hemmeligt` og den offentlige i `C:\GEdelebil\til-webhotel`. Tag backup af den private i din adgangskode-manager. Laver aldrig en ny, hvis der findes en. |
 | *Upload* | dig, én gang | Upload mappen `.well-known` (fra `til-webhotel`) og mappen `auth` (callback-siden fra repoets `web`) til roden af ge-delebil.dk. |
 | **1. Tjek og registrér** | dig, én gang | Tjekker at nøglen kan hentes på https, og registrerer domænet hos Tesla. |
-| **2. Loginlink** | ejeren | Åbn her på PC'en (ejeren taster selv) – eller kopiér og send til ejerens telefon. |
+| **2. Kopiér link til ejer** | dig → ejeren | Send loginlinket på sms. Ejeren logger ind på sin egen telefon, trykker Tillad og sender koden tilbage på sms. |
 | **3. Hent tokens** | dig | Indsæt koden fra callback-siden med det samme. |
 | **4. Hent liste** | dig | Viser biler, VIN og om nøglen er parret. Sammenlign VIN med Motorregistret. |
 | *Parring* | ejeren i bilen | Åbn parringslinket på telefonen i bilen, godkend og læg nøglekortet på konsollen. Tryk så **Hent liste** igen. |
