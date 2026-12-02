@@ -132,8 +132,8 @@ $b1.Add_Click({
 
 # ---------- Trin 2: login ----------
 Add-Label '2. Send loginlinket til ejeren – ejeren logger ind på sin egen telefon' 12 108 520 | Out-Null
-$b2 = Add-Button 'Åbn loginlink her' 12 130 160
-$b2b = Add-Button 'Kopiér link til ejer' 180 130 160
+$b2 = Add-Button 'Åbn link her (kun test)' 180 130 160
+$b2b = Add-Button 'Kopiér link til ejer' 12 130 160
 function Get-LoginUrl {
   if (-not $script:State) { $script:State = [guid]::NewGuid().ToString('N').Substring(0, 12) }
   $AuthUrl + '?response_type=code&client_id=' + [uri]::EscapeDataString($cfg.client_id) +
