@@ -119,7 +119,8 @@ $b1.Add_Click({
   $keyUrl = 'https://' + $cfg.domain + '/.well-known/appspecific/com.tesla.3p.public-key.pem'
   try {
     $k = Invoke-WebRequest -Uri $keyUrl -UseBasicParsing -MaximumRedirection 0
-    if ($k.Content -match 'BEGIN PUBLIC KEY') { Log "Nøgle fundet: $keyUrl" } else { Log "Advarsel: $keyUrl svarer, men ligner ikke en offentlig nøgle" }
+    $txt = if ($k.Content -is [byte[]]) { [Text.Encoding]::ASCII.GetString($k.Content) } else { [string]$k.Content }
+    if ($txt -match 'BEGIN PUBLIC KEY') { Log "Nøgle fundet: $keyUrl" } else { Log "Advarsel: $keyUrl svarer, men ligner ikke en offentlig nøgle" }
   } catch { Fail $_ 'nøgle-URL (tjek SSL og at der ikke omdirigeres)'; return }
   try {
     $p = Invoke-RestMethod -Method Post -Uri $TokenUrl -ContentType 'application/x-www-form-urlencoded' -Body @{
