@@ -1,11 +1,11 @@
 ﻿# GE Delebil – testprogram til Tesla Fleet API (Windows PowerShell 5.1)
-# Kører kun på din PC og taler kun med Tesla. Hemmeligheder ligger i C:\GEdelebil\hemmeligt – aldrig i denne fil.
+# Kører kun på din PC og taler kun med Tesla. Hemmeligheder ligger i C:\GEdelebil\noegleboks – aldrig i denne fil.
 
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
-$Dir        = 'C:\GEdelebil\hemmeligt'
+$Dir        = 'C:\GEdelebil\noegleboks'
 $ConfigFile = Join-Path $Dir 'config.json'
 $TokenFile  = Join-Path $Dir 'tokens.json'
 $AccessFile = Join-Path $Dir 'access-token.txt'
@@ -232,7 +232,7 @@ function Run-Control($cmd) {
 $bOpen.Add_Click({ Run-Control 'unlock' })
 $bLock.Add_Click({ Run-Control 'lock' })
 
-Add-Label 'Hemmeligheder: C:\GEdelebil\hemmeligt  ·  del aldrig mappen' 12 428 520 | Out-Null
+Add-Label 'Hemmeligheder: C:\GEdelebil\noegleboks  ·  del aldrig mappen' 12 428 520 | Out-Null
 Log ('Klar. Domæne: ' + $cfg.domain + '  ·  region: ' + $cfg.audience)
 if (Test-Path $TokenFile) { Log 'Der findes allerede tokens – du kan springe til trin 4.' }
 [void]$form.ShowDialog()

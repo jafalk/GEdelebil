@@ -3,14 +3,14 @@
 Bruger Tesla-appen **GE Delebil Test** på **test.ge-delebil.dk** (origin `https://test.ge-delebil.dk`, redirect `https://test.ge-delebil.dk/auth/callback`). Kun Asger parres med denne nøgle.
 
 Et lille vindue med knapper til at koble foreningens Teslaer på og teste **lås op / lås** fra din PC.
-Programmet taler kun med Tesla. Hemmeligheder ligger i `C:\GEdelebil\hemmeligt` og aldrig i koden.
+Programmet taler kun med Tesla. Hemmeligheder ligger i `C:\GEdelebil\noegleboks` og aldrig i koden.
 
 > Første version – ikke afprøvet mod en rigtig bil endnu. Skriv fejlbeskeden fra loggen, hvis noget driller (men aldrig nøgler, secret eller tokens).
 
 ## Engangsopsætning på PC'en
 
-1. **Mappe:** opret `C:\GEdelebil\hemmeligt`. Den må **ikke** ligge i OneDrive.
-2. **Konfiguration:** kopiér `config.eksempel.json` til `C:\GEdelebil\hemmeligt\config.json` og udfyld `client_id` og `client_secret` fra Tesla developer.
+1. **Mappe:** opret `C:\GEdelebil\noegleboks`. Den må **ikke** ligge i OneDrive.
+2. **Konfiguration:** kopiér `config.eksempel.json` til `C:\GEdelebil\noegleboks\config.json` og udfyld `client_id` og `client_secret` fra Tesla developer.
 3. **Teslas kommandoværktøj** (bruges til lås op/lås, fordi kommandoer skal signeres). Åbn PowerShell:
    ```
    winget install GoLang.Go
@@ -26,7 +26,7 @@ Programmet taler kun med Tesla. Hemmeligheder ligger i `C:\GEdelebil\hemmeligt` 
 
 | Trin | Hvem | Hvad |
 |---|---|---|
-| **0. Lav nøglepar** | dig, én gang | Laver den private nøgle i `hemmeligt` og den offentlige i `C:\GEdelebil\til-webhotel`. Tag backup af den private i din adgangskode-manager. Laver aldrig en ny, hvis der findes en. |
+| **0. Lav nøglepar** | dig, én gang | Laver den private nøgle i `noegleboks` og den offentlige i `C:\GEdelebil\til-webhotel`. Tag backup af den private i din adgangskode-manager. Laver aldrig en ny, hvis der findes en. |
 | *Upload* | dig, én gang | Upload mappen `.well-known` (fra `til-webhotel`) og mappen `auth` (callback-siden fra repoets `web`) til roden af **test.ge-delebil.dk** (hos one.com: undermappen /webroots/… for subdomænet test). |
 | **1. Tjek og registrér** | dig, én gang | Tjekker at nøglen kan hentes på https, og registrerer domænet hos Tesla. |
 | **2. Kopiér link til ejer** | dig → ejeren | Send loginlinket på sms. Ejeren logger ind på sin egen telefon, trykker Tillad og sender koden tilbage på sms. |
@@ -38,6 +38,6 @@ Programmet taler kun med Tesla. Hemmeligheder ligger i `C:\GEdelebil\hemmeligt` 
 **Forny tokens:** tryk på knappen en gang om ugen, indtil serveren kører. Programmet fornyer også selv, når adgangen er udløbet.
 
 ## Sikkerhed
-- Del aldrig mappen `C:\GEdelebil\hemmeligt`, og send aldrig dens indhold i chat, mail eller GitHub.
+- Del aldrig mappen `C:\GEdelebil\noegleboks`, og send aldrig dens indhold i chat, mail eller GitHub.
 - Slå diskkryptering til (BitLocker / Enhedskryptering).
 - Nødbremse: foreningens Tesla-konto kan fjerne tredjepartsadgangen, og nøglen kan slettes i hver bil under **Betjening → Låse**.

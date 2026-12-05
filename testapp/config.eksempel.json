@@ -4,6 +4,6 @@
   "domain": "test.ge-delebil.dk",
   "redirect_uri": "https://test.ge-delebil.dk/auth/callback",
   "audience": "https://fleet-api.prd.eu.vn.cloud.tesla.com",
-  "private_key": "C:\\GEdelebil\\hemmeligt\\private-key.pem",
+  "private_key": "C:\\GEdelebil\\noegleboks\\private-key.pem",
   "tesla_control": ""
 }
