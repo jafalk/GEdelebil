@@ -15,10 +15,14 @@ Programmet taler kun med Tesla. Hemmeligheder ligger i `C:\GEdelebil\noegleboks`
    ```
    winget install GoLang.Go
    ```
-   Luk og åbn PowerShell igen, og kør:
+   og `winget install Git.Git`. Luk og åbn PowerShell igen, og kør én linje ad gangen:
    ```
-   go install github.com/teslamotors/vehicle-command/cmd/tesla-control@latest
+   git clone https://github.com/teslamotors/vehicle-command.git
+   cd vehicle-command
+   mkdir $HOME\go\bin -Force
+   go build -o $HOME\go\bin\tesla-control.exe ./cmd/tesla-control
    ```
+   (`go install …@latest` virker ikke for Teslas nuværende version pga. en replace-linje i deres go.mod.)
    Så ligger `tesla-control.exe` i `%USERPROFILE%\go\bin`, hvor programmet selv finder den.
 4. **Start programmet:** dobbeltklik `Start-GE-Test.cmd`.
 
